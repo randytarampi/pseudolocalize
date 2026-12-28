@@ -125,6 +125,100 @@ describe("pseudolocalizer", () => {
                 "woof": "ʕつ•ᴥ•ʔつ"
             });
         });
+        it("should pseudolocalize nested objects and arrays using a schema without touching unmarked keys", () => {
+            const pseudolocalizer = new Pseudolocalizer();
+            const expectedValue = pseudolocalizer.pseudolocalize("Some localizable value");
+            const input = {
+                "Some simple key": "Some localizable value",
+                "Some complex key": [{
+                    "value": "Some localizable value"
+                }, {
+                    "value": "Some localizable value",
+                    "Some contextual descriptor": "Some contextual information"
+                }, {
+                    "Some contextual descriptor": "Only context, no value"
+                }],
+                "nested": {
+                    "title": "ᴥ",
+                    "skip": "keep me"
+                },
+                "tags": ["ᴥ"],
+                "empty": []
+            };
+            const schema = {
+                "Some simple key": true,
+                "Some complex key": [{
+                    "value": true
+                }],
+                "nested": {
+                    "title": true,
+                    "skip": false
+                },
+                "tags": [true],
+                "empty": [{
+                    "value": true
+                }]
+            };
+
+            const result = pseudolocalizer.pseudolocalizeObject(input, schema);
+            expect(result).to.eql({
+                "Some simple key": expectedValue,
+                "Some complex key": [{
+                    "value": expectedValue
+                }, {
+                    "value": expectedValue,
+                    "Some contextual descriptor": "Some contextual information"
+                }, {
+                    "Some contextual descriptor": "Only context, no value"
+                }],
+                "nested": {
+                    "title": "ʕつ•ᴥ•ʔつ",
+                    "skip": "keep me"
+                },
+                "tags": ["ʕつ•ᴥ•ʔつ"],
+                "empty": []
+            });
+            expect(input["Some simple key"]).to.equal("Some localizable value");
+            expect(input["Some complex key"][0].value).to.equal("Some localizable value");
+        });
+        it("should ignore inherited properties on both value and schema objects", () => {
+            const pseudolocalizer = new Pseudolocalizer();
+            const schema = Object.create({ "inherited": true });
+            schema.own = true;
+            const value = Object.create({ "inherited": "nope" });
+            value.own = "ᴥ";
+            value.unlisted = "keep";
+
+            expect(pseudolocalizer.pseudolocalizeObject(value, schema)).to.eql({
+                "own": "ʕつ•ᴥ•ʔつ",
+                "unlisted": "keep"
+            });
+        });
+        it("should accept a top-level array with an array schema", () => {
+            const pseudolocalizer = new Pseudolocalizer();
+            expect(pseudolocalizer.pseudolocalizeObject([{ "value": "ᴥ" }], [{ "value": true }])).to.eql([
+                { "value": "ʕつ•ᴥ•ʔつ" }
+            ]);
+        });
+        it("should throw on invalid schemas or mismatched value shapes", () => {
+            const pseudolocalizer = new Pseudolocalizer();
+            expect(() => pseudolocalizer.pseudolocalizeObject({ "items": ["ᴥ"] }, { "items": [] }))
+                .to.throw(/Array schema should contain exactly one element schema, but has 0 instead/);
+            expect(() => pseudolocalizer.pseudolocalizeObject({ "items": ["ᴥ"] }, { "items": [true, false] }))
+                .to.throw(/Array schema should contain exactly one element schema, but has 2 instead/);
+            expect(() => pseudolocalizer.pseudolocalizeObject({ "items": "ᴥ" }, { "items": [true] }))
+                .to.throw(/should be an array to match schema/);
+            expect(() => pseudolocalizer.pseudolocalizeObject(null, { "a": true }))
+                .to.throw(/should be a plain object to match schema/);
+            expect(() => pseudolocalizer.pseudolocalizeObject(["ᴥ"], { "a": true }))
+                .to.throw(/should be a plain object to match schema/);
+            expect(() => pseudolocalizer.pseudolocalizeObject({ "a": "ᴥ" }, { "a": null }))
+                .to.throw(/Schema should be a boolean, array, or object, but is "null" instead/);
+            expect(() => pseudolocalizer.pseudolocalizeObject({ "a": "ᴥ" }, { "a": 123 }))
+                .to.throw(/Schema should be a boolean, array, or object, but is "number" instead/);
+            expect(() => pseudolocalizer.pseudolocalizeObject({ "a": 1 }, { "a": true }))
+                .to.throw(/should be of type "string", but is "number" instead/);
+        });
     });
 
     describe("CJK", () => {
