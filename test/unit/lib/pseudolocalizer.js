@@ -49,6 +49,18 @@ describe("pseudolocalizer", () => {
             const pseudolocalizer = new Pseudolocalizer(1, "ᶘつ", "ᶅつ", " ", " ");
             expect(pseudolocalizer.pseudolocalize("◕ ᴥ ◕")).to.equal("ᶘつ ◕ ᶅつ");
         });
+        it("should not split surrogate pairs in short inputs", () => {
+            const pseudolocalizer = new Pseudolocalizer();
+            const pseudolocalized = pseudolocalizer.pseudolocalize("🌻Hi");
+            expect(pseudolocalized).to.equal("ʕつ•🌻•ʔつ");
+            expect(pseudolocalized.isWellFormed()).to.equal(true);
+        });
+        it("should not split surrogate pairs in custom padding", () => {
+            const pseudolocalizer = new Pseudolocalizer(1, "", "", "🌻", "🍎");
+            const pseudolocalized = pseudolocalizer.pseudolocalize("OK");
+            expect(pseudolocalized).to.equal("🌻O🍎");
+            expect(pseudolocalized.isWellFormed()).to.equal(true);
+        });
         it("should generate some serious pseudolocalizations", () => {
             const pseudolocalizer = new Pseudolocalizer(1.33, "\uFF62", "\uFF63", "\u00DF\u04DC\u06A3", "\u2B53\u4EB6\uACA1");
             expect(pseudolocalizer.pseudolocalize("ᴥ")).to.equal("｢ßᴥ⭓｣");
